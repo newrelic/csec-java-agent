@@ -246,7 +246,9 @@ public class Agent implements SecurityAgent {
         info.setLinkingMetadata(linkingMetaData);
     }
 
-    private void startSecurityServices() {
+    private void startSecurityServices() throws java.net.URISyntaxException, InterruptedException {
+        // Fail fast, before any service is scheduled: building the WS client throws if TLSv1.3 is unavailable.
+        WSClient.getInstance();
         HealthCheckScheduleThread.getInstance().scheduleNewTask();
         FileCleaner.scheduleNewTask();
         SchedulerHelper.getInstance().scheduleLowSeverityFilterCleanup(LowSeverityHelper::clearLowSeverityEventFilter,

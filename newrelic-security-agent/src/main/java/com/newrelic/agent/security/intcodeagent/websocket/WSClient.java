@@ -38,6 +38,7 @@ import java.net.*;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.security.KeyStore;
+import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
@@ -123,7 +124,7 @@ public class WSClient extends WebSocketClient {
                 .getInstance(TrustManagerFactory.getDefaultAlgorithm());
         trustManagerFactory.init(keystore);
 
-        SSLContext sslContext = SSLContext.getInstance("TLSv1.2");
+        SSLContext sslContext = SSLContext.getInstance("TLSv1.3");
         sslContext.init(null, trustManagerFactory.getTrustManagers(), null);
         return sslContext;
     }
@@ -174,6 +175,14 @@ public class WSClient extends WebSocketClient {
         if (StringUtils.startsWithIgnoreCase(AgentConfig.getInstance().getConfig().getK2ServiceInfo().getValidatorServiceEndpointURL(), "wss:")) {
             try {
                 this.setSocketFactory(createSSLContext().getSocketFactory());
+            } catch (NoSuchAlgorithmException e) {
+                // No TLSv1.3 on this JVM. Abort: continuing would let the library fall back to the JVM's default
+                // SSLSocketFactory, which ignores the NR CA bundle. Agent.startSecurityServices() aborts startup on this.
+                String msg = String.format("New Relic Security agent requires TLSv1.3, which is not available on this JVM (%s, %s): %s. "
+                                + "Use a JVM with TLSv1.3 support (JDK 11+ or a recent JDK 8 update). Security agent will not start.",
+                        System.getProperty("java.version"), System.getProperty("java.vendor"), e.getMessage());
+                logger.log(LogLevel.SEVERE, msg, e, WSClient.class.getName());
+                throw new IllegalStateException(msg, e);
             } catch (Exception e) {
                 logger.log(LogLevel.SEVERE, String.format("Error creating socket factory message : %s , cause : %s", e.getMessage(), e.getCause()), WSClient.class.getName());
                 logger.log(LogLevel.FINER, "Error creating socket factory", e, WSClient.class.getName());
