@@ -12,6 +12,8 @@ jar {
 verifyInstrumentation {
     passesOnly 'io.vertx:vertx-web:[3.8.3,)'
     excludeRegex '.*milestone[0-9]*'
+    // 5.1.9 made io.vertx.ext.web.impl.RouteState public (CLASS_ACCESS_MISMATCH with RouteState_Instrumentation); 5.1.10 reverted it.
+    exclude 'io.vertx:vertx-web:5.1.9'
 }
 
 site {
